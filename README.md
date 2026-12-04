@@ -2,7 +2,9 @@
 
 ![Ledger filing research workspace](docs/assets/ledger-overview.svg)
 
-**Ask a question about an annual report and trace the answer back to the filing.** Ledger is a Streamlit workspace for English-language financial PDFs. It extracts text and table cells, matches evidence to the requested reporting period, and returns a cited answer with the arithmetic behind it. If the evidence is ambiguous, it reports what it could not establish.
+> **Problem.** How do you answer a question about a financial filing and verify that the number came from the right page, reporting period, and unit?
+>
+> **Answer.** Ledger extracts text and table cells from selected English-language PDFs. It returns an answer with source citations and the calculation when the evidence supports one. If the values or units are ambiguous, it explains what it could not establish.
 
 [![CI on main](https://github.com/abdul-basit-ai/Financial_Agentic_System/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/abdul-basit-ai/Financial_Agentic_System/actions/workflows/ci.yml?query=branch%3Amain)
 
@@ -16,7 +18,13 @@
 | :--- | ---: | ---: |
 | Revenue, USD millions · page 4 | 8 | 10 |
 
-**Revenue increased 25%.** The calculation uses the earlier period as the denominator. `(10 − 8) ÷ 8 × 100 = 25%`. Asking about the change in the reverse direction gives a different result. The checked-in test uses synthetic cells for both years and checks that the reasoning code rejects a plan with the operands reversed. [Inspect the test](tests/test_document_reasoning.py#L121-L138)
+**Revenue increased 25%.** The calculation uses 2022 revenue as the denominator. `(10 − 8) ÷ 8 × 100 = 25%`. The checked-in test uses synthetic cells from page 4 and verifies that the reasoning code rejects operands supplied in reverse order. [Inspect the test](tests/test_document_reasoning.py#L121-L137)
+
+After installing the development dependencies below, you can rerun this example by itself.
+
+```bash
+uv run pytest -q tests/test_document_reasoning.py::test_time_direction_and_distinct_denominator_for_change
+```
 
 ## How a question travels
 
@@ -24,8 +32,8 @@
 flowchart TD
     U["Streamlit workspace"] --> A["Authenticated FastAPI"]
     A --> W["Durable worker"]
-    W -->|PDF upload| P["Extract text, tables and English OCR"]
-    P --> E["Evidence indexed by document and page"]
+    W -->|PDF upload| P["Extract text and tables, use English OCR for scans"]
+    P --> E["Evidence with document, page and table references"]
     W -->|Question about selected reports| D["Document reasoning"]
     E --> D
     D --> R["Cited answer and calculation, or insufficient evidence"]
@@ -41,18 +49,24 @@ flowchart TD
 
 | Path | How it works | Where to look |
 | --- | --- | --- |
-| Filing workspace | Select processed reports in the UI. The worker ranks their evidence by term overlap and period, then checks the proposed calculation or quotation against the source. Citations can include a page, row, column, and quoted text. | [Worker routing](agent/worker.py) · [PDF parsing](agent/documents/parser.py) · [Answer checks](agent/documents/reasoning.py) |
+| Filing workspace | Select processed reports in the UI. The worker ranks their evidence by term overlap and period, then checks the proposed calculation or quotation against the source. Citations can include a page, row, column, and quoted text. | [Workspace](ui/app.py) · [Worker routing](agent/worker.py) · [PDF parsing](agent/documents/parser.py) · [Answer checks](agent/documents/reasoning.py) |
 | FinQA experiments | The benchmark runner invokes the research graph on financial questions. This path has planning, graph and vector retrieval tools, and evidence-linked arithmetic. The graph also supports a review checkpoint when an analysis requests one. | [Graph](agent/graph.py) · [Retrieval tools](agent/tools/) · [Evaluation runner](evaluation/runner.py) |
 
 ## Run locally
 
-**With Docker Compose.** Copy [the example environment](.env.example) to `.env` and set `FINAGENT_API_TOKEN` to a unique local token. The local stack uses SQLite and filesystem storage. The image includes Tesseract English OCR.
+**With Docker Compose.** Copy the example environment and set `FINAGENT_API_TOKEN` to a unique local token. For a first run with offline reasoning, set `FINAGENT_DISABLE_LLM=1` in `.env`. The local stack uses SQLite and filesystem storage. The image includes Tesseract English OCR. [Environment settings](.env.example)
+
+```bash
+cp .env.example .env
+```
+
+After editing `.env`, start the services.
 
 ```bash
 docker compose up --build
 ```
 
-Open [the workspace](http://127.0.0.1:8501), enter the token, and upload an English-language filing. Once it is ready, select it in the sidebar and ask about a named metric and reporting period. The default upload limits are 20 MiB and 1,000 pages per PDF.
+Open the workspace, enter the token, and upload an English-language filing. Once it is ready, select it in the sidebar and ask about a named metric and reporting period. The default upload limits are 20 MiB and 1,000 pages per PDF. [Open local workspace](http://127.0.0.1:8501)
 
 <details>
 <summary><strong>Run from source with Python 3.11</strong></summary>
@@ -87,7 +101,7 @@ To start a separate worker, set `FINAGENT_EMBEDDED_WORKER=0` in `.env`, restart 
 
 | Evidence | What it tells you |
 | --- | --- |
-| [Filing reasoning tests](tests/test_document_reasoning.py) and [parser tests](tests/test_document_parser.py) | Exercise specific cases such as incompatible currencies, reversed periods, ambiguous values, and scanned tables. |
+| [Filing reasoning tests](tests/test_document_reasoning.py) and [parser tests](tests/test_document_parser.py) | Check reporting periods, units, and source references. For scanned-table arithmetic, the tests require verified table geometry. |
 | [Worker persistence tests](tests/test_worker_persistence.py) | Exercise job claims, expired leases, recovery after restart, and stale-worker handling. |
 | [Offline graph regression](evaluation/run_regression.py) | Runs the candidate graph with deterministic providers and fixture evidence. FinQA accuracy requires a separately versioned corpus run. |
 | [FinQA evaluation guide](evaluation/README.md) | Explains how to interpret the research benchmarks. Historical scores used earlier configurations and scoring rules. Accuracy across real uploaded filings remains unmeasured. |
