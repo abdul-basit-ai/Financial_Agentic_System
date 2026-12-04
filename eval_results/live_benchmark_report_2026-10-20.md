@@ -1,5 +1,7 @@
 # Live FinQA Benchmark Report — 2026-10-20
 
+> Historical FinQA experiment. See the [evaluation guide](../evaluation/README.md) for the scope of these scores and the current benchmark procedure.
+
 ## Scope
 
 - Dataset: first 100 records of the normalized FinQA development split

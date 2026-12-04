@@ -1,5 +1,7 @@
 # Autonomous Financial Reasoning Agent - Benchmark Report
 
+> Historical FinQA experiment. See the [evaluation guide](../evaluation/README.md) for the scope of these scores and the current benchmark procedure.
+
 **Dataset Split:** dev
 
 **Total Samples:** 100

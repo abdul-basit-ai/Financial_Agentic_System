@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="312" viewBox="0 0 1120 312" role="img" aria-labelledby="title desc">
+  <title id="title">Ledger — financial filing research</title>
+  <desc id="desc">An illustrative ledger shows revenue increasing from 8 to 10 million USD. The synthetic source is page 4 of the reasoning test fixture.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".3"><stop stop-color="#102c34"/><stop offset="1" stop-color="#17463f"/></linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#91beab" stroke-opacity=".12"/></pattern>
+  </defs>
+  <rect width="1120" height="312" rx="18" fill="url(#bg)"/>
+  <rect width="1120" height="312" rx="18" fill="url(#grid)"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <path d="M48 51h30" fill="none" stroke="#d4b674" stroke-width="4"/>
+    <text x="89" y="56" fill="#d9eae1" font-size="15" font-weight="bold" letter-spacing="3">FILING RESEARCH</text>
+    <text x="44" y="147" font-family="Georgia, serif" font-size="83" fill="#fff9e9">Ledger</text>
+    <text x="49" y="201" fill="#e1efe6" font-size="25">Financial answers with a paper trail.</text>
+    <text x="49" y="257" fill="#b9d1c5" font-size="16">Annual reports  /  SEC filings  /  Cited calculations</text>
+    <rect x="650" y="39" width="418" height="235" rx="10" fill="#f3f0e5"/>
+    <rect x="661" y="50" width="396" height="213" rx="6" fill="none" stroke="#d5d4c3"/>
+    <g fill="#203d37">
+      <text x="685" y="83" font-size="14" font-weight="bold" letter-spacing="1.5">REVENUE</text>
+      <text x="1032" y="83" text-anchor="end" font-size="13">USD millions</text>
+      <path d="M685 97h347M685 145h347M685 194h347" stroke="#c6cbbb"/>
+      <text x="685" y="129" font-size="19">2022</text><text x="1032" y="129" text-anchor="end" font-size="22">8.0</text>
+      <text x="685" y="179" font-size="19">2023</text><text x="1032" y="179" text-anchor="end" font-size="22">10.0</text>
+      <text x="685" y="232" font-size="14">Test fixture  ·  Page 4</text>
+      <text x="1032" y="235" text-anchor="end" font-weight="bold" fill="#20664b" font-size="26">+25%</text>
+    </g>
+  </g>
+</svg>

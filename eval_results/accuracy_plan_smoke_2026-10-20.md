@@ -1,5 +1,7 @@
 # Accuracy Plan Smoke Benchmark — 2026-10-20
 
+> Historical FinQA experiment. See the [evaluation guide](../evaluation/README.md) for the scope of these scores and the current benchmark procedure.
+
 - Dataset: first 5 records of the FinQA development split
 - Execution accuracy: **80.00% (4/5)**
 - Program accuracy: 40.00%

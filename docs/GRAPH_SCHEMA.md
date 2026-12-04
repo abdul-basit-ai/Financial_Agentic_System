@@ -1,6 +1,6 @@
 # Financial-Agent Graph Schema
 
-This document finalizes node/relationship design, relationship direction, indexes, constraints, and loader integrity checks.
+This schema belongs to the FinQA research pipeline. The filing workspace uses the [document evidence model](../agent/documents/models.py) for uploaded PDFs.
 
 ## Node Types
 

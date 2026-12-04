@@ -1,200 +1,110 @@
-# Financial Agentic System
+# Ledger · Financial Agentic System
 
-A private research workspace for English-language annual reports and SEC filings.
-The Streamlit UI sends authenticated requests to a FastAPI gateway. A Python
-worker processes uploaded PDFs and runs durable jobs. Supabase Auth, private
-Storage, and Postgres are the production data services. Local development uses a
-bearer token, SQLite, and filesystem storage.
+![Ledger filing research workspace](docs/assets/ledger-overview.svg)
 
-The system extracts page-level text and table evidence, uses English Tesseract
-OCR for image-only pages, and returns citations with page and table coordinates.
-Ambiguous evidence or units should result in an explicit insufficient-evidence
-answer. Arithmetic is auditable from cited values. Arbitrary Python execution is
-not part of the supported workflow.
+**Ask a question about an annual report and trace the answer back to the filing.** Ledger is a Streamlit workspace for English-language financial PDFs. It extracts text and table cells, matches evidence to the requested reporting period, and returns a cited answer with the arithmetic behind it. If the evidence is ambiguous, it reports what it could not establish.
 
-## Architecture
+[Worked example](#a-calculation-you-can-check) · [Architecture](#how-a-question-travels) · [Run locally](#run-locally) · [Evaluation](#what-the-tests-measure) · [Continuing work](#continuing-work)
 
-```text
-Streamlit UI -> authenticated FastAPI -> Supabase Auth
-                                      -> Supabase Postgres
-                                      -> private Supabase Storage
-                                      -> Python worker
-                                           -> PDF text and table extraction
-                                           -> English OCR for scanned pages
-                                           -> evidence-grounded answers
+## A calculation you can check
+
+> **What was the percentage change in revenue from 2022 to 2023?**
+
+| Evidence from the test fixture | 2022 | 2023 |
+| :--- | ---: | ---: |
+| Revenue, USD millions · page 4 | 8 | 10 |
+
+**Revenue increased 25%.** The calculation uses the earlier period as the denominator. `(10 − 8) ÷ 8 × 100 = 25%`. Asking about the change in the reverse direction gives a different result. The checked-in test uses synthetic cells for both years and checks that the reasoning code rejects a plan with the operands reversed. [Inspect the test](tests/test_document_reasoning.py#L121-L138)
+
+## How a question travels
+
+```mermaid
+flowchart TD
+    U["Streamlit workspace"] --> A["Authenticated FastAPI"]
+    A --> W["Durable worker"]
+    W -->|PDF upload| P["Extract text, tables and English OCR"]
+    P --> E["Evidence indexed by document and page"]
+    W -->|Question about selected reports| D["Document reasoning"]
+    E --> D
+    D --> R["Cited answer and calculation, or insufficient evidence"]
+    W -->|Query without selected reports| G["LangGraph research agent"]
+    G --> H["Graph result or checkpoint for review"]
+    classDef intake fill:#17334a,color:#ffffff,stroke:#17334a
+    classDef filing fill:#dff5e9,color:#10382a,stroke:#388269
+    classDef research fill:#edf0fb,color:#22294c,stroke:#6675aa
+    class U,A,W intake
+    class P,E,D,R filing
+    class G,H research
 ```
 
-Production runs the API and worker as separate processes against shared durable
-Postgres and private object storage. Local SQLite and filesystem paths are for
-development only. The application does not create Supabase projects, deploy
-cloud resources, or apply its Supabase application schema automatically. The
-Postgres checkpointer initializes its private tables during API startup.
+| Path | How it works | Where to look |
+| --- | --- | --- |
+| Filing workspace | Select processed reports in the UI. The worker ranks their evidence by term overlap and period, then checks the proposed calculation or quotation against the source. Citations can include a page, row, column, and quoted text. | [Worker routing](agent/worker.py) · [PDF parsing](agent/documents/parser.py) · [Answer checks](agent/documents/reasoning.py) |
+| FinQA experiments | The benchmark runner invokes the research graph on financial questions. This path has planning, graph and vector retrieval tools, and evidence-linked arithmetic. The graph also supports a review checkpoint when an analysis requests one. | [Graph](agent/graph.py) · [Retrieval tools](agent/tools/) · [Evaluation runner](evaluation/runner.py) |
 
-## Local setup
+## Run locally
 
-Python 3.11 is supported. Install [uv](https://docs.astral.sh/uv/) and Tesseract
-with English language data. Docker images install `tesseract-ocr-eng` for you.
-
-```bash
-uv sync --extra dev
-cp .env.example .env
-```
-
-Set a unique local `FINAGENT_API_TOKEN` in `.env`. Add an OpenAI-compatible
-provider key if model calls are needed; the application can start without one,
-but deterministic fallback behavior is more limited. Start the API:
-
-```bash
-uv run --env-file .env uvicorn agent.server.app:app --host 127.0.0.1 --port 8000
-```
-
-In a second terminal, start the UI and enter the same local token in its sidebar:
-
-```bash
-uv run streamlit run ui/app.py --server.port 8501
-```
-
-The default local API embeds the worker. To run it as a separate process, set
-`FINAGENT_EMBEDDED_WORKER=0` in `.env` and start the worker in another terminal:
-
-```bash
-uv run --env-file .env python -m agent.worker
-```
-
-Do not run multiple SQLite-backed API or worker replicas against separate local
-files.
-
-## Filing research
-
-Upload a PDF report from the filing library. The API enforces the configured
-upload limit (`MAX_UPLOAD_BYTES`, 20 MiB by default) and page limit
-(`MAX_DOCUMENT_PAGES`, 1,000 by default). Text-based pages use native PDF
-extraction. Image-only pages use the English Tesseract data installed on the
-host. Select reports after their status becomes ready, then ask a question. The
-result includes its answer status, page references, available table coordinates,
-quoted evidence, and calculation details. The review desk resumes analyses
-that request human review.
-
-## Supabase deployment configuration
-
-Create a Supabase project, enable the sign-in method you intend to use, and apply
-[`supabase/schema.sql`](supabase/schema.sql) manually in the SQL editor. The
-schema creates the application tables and a private `financial-reports` bucket.
-Review the SQL and your project policies before applying it. This application
-schema is a manual step. The LangGraph Postgres checkpointer initializes its own
-checkpoint tables when the API starts; that library-owned setup is separate.
-
-Configure the server environment with:
-
-- `FINAGENT_AUTH_MODE=supabase`
-- `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`
-- `SUPABASE_SECRET_KEY` for server-side private Storage access
-- `DATABASE_URL` for the Supabase Postgres pooler
-- `SUPABASE_REPORT_BUCKET=financial-reports`
-- `FINAGENT_CHECKPOINT_BACKEND=postgres`
-- Provider credentials and task-specific model names as needed
-
-Keep `SUPABASE_SECRET_KEY`, `DATABASE_URL`, and model provider keys on the API
-and worker only. The UI container receives only `API_URL`; it does not receive
-server credentials. Never commit `.env` or place server credentials in browser
-configuration. The sample `.env` is for local token authentication. Production
-deployment overrides it to use Supabase Auth.
-
-### Model routing
-
-Set `FINAGENT_DISABLE_LLM=1` for deterministic offline checks. This prevents
-provider initialization even when a local `.env` contains configured credentials.
-
-`OPENAI_MODEL` is the fallback model name. Optional task overrides are
-`PLANNER_MODEL`, `PROGRAM_MODEL`, `PROGRAM_VERIFIER_MODEL`, `SYNTHESIS_MODEL`,
-`DOCUMENT_REASONING_MODEL`, and `EXTRACTION_MODEL`. Model names are configuration
-placeholders; quality, latency, and cost have not been established for a
-production model selection. The runtime still has a `gpt-4o-mini` compatibility
-fallback when no model name is configured; this is not a recommendation or a
-measured production choice. Provider calls may send report excerpts to the
-configured provider. `MODEL_PRICING_JSON` can override estimated rates used for
-cost reporting. Remote tracing is disabled by default; set
-`FINAGENT_ENABLE_REMOTE_TRACING=1` only when you intend to send trace data to the
-configured tracing service.
-
-`DOCUMENT_OCR_DPI` controls English OCR resolution and accepts values from 160
-to 360; the default is 240. `WORKER_LEASE_SECONDS` controls how long a worker
-holds a claimed durable job before another worker can reclaim it.
-
-## Docker Compose
-
-The local stack starts the API, separate worker, and UI, using the local SQLite
-and filesystem paths from `.env`:
+**With Docker Compose.** Copy [the example environment](.env.example) to `.env` and set `FINAGENT_API_TOKEN` to a unique local token. The local stack uses SQLite and filesystem storage. The image includes Tesseract English OCR.
 
 ```bash
 docker compose up --build
 ```
 
-Open `http://127.0.0.1:8501`. The API and UI ports bind to loopback. The UI gets
-the API URL through the internal Compose network and asks for the local token.
+Open [the workspace](http://127.0.0.1:8501), enter the token, and upload an English-language filing. Once it is ready, select it in the sidebar and ask about a named metric and reporting period. The default upload limits are 20 MiB and 1,000 pages per PDF.
 
-The Supabase-backed Compose example expects the same server-only values in `.env`:
+<details>
+<summary><strong>Run from source with Python 3.11</strong></summary>
+
+Install `uv` and Tesseract with English language data. With the same `.env` prepared, start the API and embedded worker from the repository root.
 
 ```bash
-docker compose -f docker-compose.prod.yml up --build
+uv sync --locked --extra dev
+uv run --env-file .env uvicorn agent.server.app:app --host 127.0.0.1 --port 8000
 ```
 
-It runs the API, worker, and UI image separately, uses Supabase Auth and Postgres,
-and binds ports to loopback for a host reverse proxy. It does not provide
-TLS, secret management, backups, monitoring, or a high-availability guarantee.
-Review and operate those services separately before any production use.
-
-## Kubernetes reference manifests
-
-The manifests under `k8s/` describe API, worker, and UI deployments using
-Supabase-backed configuration and `/ready` probes. Before applying them, install
-the [External Secrets Operator](https://external-secrets.io/latest/api/externalsecret/), create a `ClusterSecretStore` named
-`financial-agent-secret-store`, configure its remote secret `financial-agent`,
-and customize the example ExternalSecret, image, TLS issuer, hostname, resource
-limits, and namespace for your cluster. The remote secret must provide
-`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, and
-`DATABASE_URL`. Add `OPENAI_API_KEY` to the secret mapping only if using a model
-provider.
-
-Apply `supabase/schema.sql` and create/verify the private bucket separately,
-then deploy with `kubectl apply -k k8s/overlays/prod`. These are deployment
-examples, not a tested or certified production platform. Do not run the archived
-AWS Terraform under `infra/archive/aws`; it is unsupported scaffolding.
-
-## Evaluation
-
-The checked-in historical benchmark report was produced with older scoring and
-is not a valid measurement of the current candidate. Its accuracy and retrieval
-figures are not presented as current system results. CI runs an offline
-candidate-runtime regression suite; it does not claim full-corpus accuracy.
-
-Run a versioned FinQA benchmark against an immutable retrieval-corpus ID and a
-new output directory:
+Start the UI in a second terminal and enter the local token in its sidebar.
 
 ```bash
-uv run python -m evaluation.runner --scope known-record --corpus-id <immutable-index-id> --output-dir <new-run-directory>
+uv run streamlit run ui/app.py --server.port 8501
 ```
 
-Use `--scope open-corpus` for an evaluation intended to measure retrieval over
-an open corpus. Preserve each run's manifest and output directory. The evaluation
-runner rejects missing/ambiguous record IDs and mismatched saved states. Results
-from scorer-only replay are separate from candidate-runtime runs.
+To start a separate worker, set `FINAGENT_EMBEDDED_WORKER=0` in `.env`, restart the API, and run `uv run --env-file .env python -m agent.worker`. [API routes](api/README.md) · [Workspace controls](ui/README.md)
 
-## Checks
+</details>
+
+<details>
+<summary><strong>Model settings and deployment examples</strong></summary>
+
+- **Models.** Local deterministic reasoning can run without a provider key. Set `FINAGENT_DISABLE_LLM=1` to force offline behavior. A configured provider may receive filing excerpts. `OPENAI_MODEL` sets the fallback, and task overrides include `DOCUMENT_REASONING_MODEL` and `PLANNER_MODEL`. Remote tracing is opt-in. [Environment settings](.env.example)
+- **Supabase.** Enable a sign-in method and apply the application schema manually. Configure `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` and `DATABASE_URL` for the backend. The example uses Supabase Auth, a private `financial-reports` bucket, and Postgres checkpoints. Keep database and provider credentials on the API and worker. [SQL schema](supabase/schema.sql) · [Supabase Compose example](docker-compose.prod.yml)
+- **Kubernetes.** The reference manifests require an image, domain, TLS issuer, and External Secrets configuration for your cluster. Production rollout, backup and recovery, and load validation remain open. The AWS Terraform prototype is archived. [Manifests](k8s/) · [Infrastructure status](infra/README.md)
+
+</details>
+
+## What the tests measure
+
+| Evidence | What it tells you |
+| --- | --- |
+| [Filing reasoning tests](tests/test_document_reasoning.py) and [parser tests](tests/test_document_parser.py) | Exercise specific cases such as incompatible currencies, reversed periods, ambiguous values, and scanned tables. |
+| [Worker persistence tests](tests/test_worker_persistence.py) | Exercise job claims, expired leases, recovery after restart, and stale-worker handling. |
+| [Offline graph regression](evaluation/run_regression.py) | Runs the candidate graph with deterministic providers and fixture evidence. FinQA accuracy requires a separately versioned corpus run. |
+| [FinQA evaluation guide](evaluation/README.md) | Explains how to interpret the research benchmarks. Historical scores used earlier configurations and scoring rules. Accuracy across real uploaded filings remains unmeasured. |
+
+Run the automated checks from a development installation.
 
 ```bash
-uv sync --extra dev
-uv run ruff check agent api ingestion knowledge evaluation observability ui infra tests
-uv run black --check --target-version py311 --line-length 88 agent api ingestion knowledge evaluation observability ui infra tests
-uv run mypy agent api ingestion knowledge evaluation observability ui
 uv run pytest -q
 uv run python -m evaluation.run_regression
-uv run pip-audit
 ```
 
-`/health` is a liveness endpoint. `/ready` checks that the configured data store,
-authentication mode, and compiled agent are ready.
+The checked-in FinQA dataset has its own license. A license for the repository's application code has yet to be selected. [FinQA license](data/raw/FinQA-main/LICENSE)
 
-## License
+The [historical architecture draft](docs/paper/main.tex) describes a proposed hybrid research system. Its ablation figures lack a matching checked-in run and should be treated as unverified.
 
-No license has been selected for this repository.
+The CI workflow also defines lint, formatting, typing, dependency, packaging, and image-build checks. [Workflow](.github/workflows/ci.yml)
+
+## Continuing work
+
+- **Measure filing-answer quality.** Build a set of real filing questions with verified pages, cells, and answers. Report citation accuracy, numerical accuracy, and how often the system correctly declines an ambiguous question.
+- **Publish a fresh FinQA baseline.** Record the candidate revision, retrieval corpus, model settings, and run manifest. Report known-record and open-corpus retrieval separately.
+- **Verify deployment and recovery.** Exercise the API and worker against a staging Supabase setup, including interrupted jobs, storage recovery, and concurrent uploads. Publish the conditions and results before making reliability claims.

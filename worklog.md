@@ -6,6 +6,8 @@ Fix the audited defects, implement the agreed Supabase plus Python financial doc
 
 ## Current instructions
 
+- Refresh the finance landing page, prune obsolete Markdown, and fix and verify CI directly on main. Describe future work separately from tested functionality.
+
 - New UX refinement: user finds text too small and requests larger typography, left-panel organization and self-verified visual/usability improvements. Root owns app layout/tests/browser QA; Luna owns ui/styles.css only.
 
 - User explicitly requests committing and pushing all current project changes to the existing GitHub remote. Include project documentation and existing deletions; exclude credentials, runtime data, temporary QA files and the empty Windows nul artifact.
@@ -22,6 +24,8 @@ Fix the audited defects, implement the agreed Supabase plus Python financial doc
 
 ## Owners
 
+- Portfolio refresh: README peer owns the landing page, cleanup peer owns Markdown pruning and evaluation guidance, CI peer owns the workflow, and root integrates and verifies.
+
 - All implementation peers have completed and handed their files back. Root now owns the integrated tree and final validation.
 
 - Root: assembler; server/auth/durable registries, uploaded-document pipeline, Supabase integration, governance/sandbox/MCP, telemetry, packaging/config/CI and integration validation; sole worklog owner.
@@ -32,6 +36,8 @@ Fix the audited defects, implement the agreed Supabase plus Python financial doc
 - UI peer completed its initial UI tests and additionally owns pyproject/config/env/Docker/Compose/CI/K8s/legacy infra/README packaging work. Root generates lockfiles after handback and does not overlap those files.
 
 ## Unfinished work
+
+- [ ] Verify the integrated portfolio refresh and GitHub Actions on main.
 
 - [x] Move report management and saved research to the sidebar; give questions/answers the main workspace.
 - [x] Increase typography/control sizes and verify the new layout visually plus relevant UI regression checks.
@@ -57,6 +63,8 @@ Fix the audited defects, implement the agreed Supabase plus Python financial doc
 
 ## Decisions
 
+- Keep useful data provenance, benchmark history and maintainer records. Remove obsolete plans and placeholder documentation. Use a labeled synthetic calculation as the landing-page example because its operands and answer are covered by a checked-in test.
+
 - Prior audit and choices are retained. Functional implementation is now authorized; preserve unrelated dirty user files.
 - Peers have non-overlapping write ownership. Root integrates and alone edits worklog. Shared contract changes must be coordinated directly and escalated if unresolved.
 - Existing modified tool schemas, AGENTS.md, and paper artifacts are user state; preserve existing changes while applying explicitly authorized comment cleanup and formatting.
@@ -64,6 +72,8 @@ Fix the audited defects, implement the agreed Supabase plus Python financial doc
 - Start with deterministic arithmetic, canonical evidence references and strict abstention; retain Neo4j/memory/additional agent stages only if ablations demonstrate benefit.
 
 ## State
+
+- Reviewed the uploaded-document and FinQA routes. Prepared the portfolio documentation and verified the corrected CI YAML and wheel check locally.
 
 - Push preparation: fetched origin successfully; candidate source credential scan reports no findings. Local credentials/runtime/QA outputs remain ignored. The empty docs/paper/nul artifact is ignored because Windows cannot check out that reserved filename reliably. Committing all project changes and pushing main to the existing origin is authorized.
 - Repository inventory and AGENTS.md read. Existing virtual environment and broad test suite found.

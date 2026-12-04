@@ -27,7 +27,7 @@
 
 \begin{document}
 
-\title{An Autonomous Financial Reasoning Agent over a Hybrid Knowledge-Graph and Vector Store: Architecture, Pipelines, and Empirical Evaluation}
+\title{Historical Design Draft\\ An Autonomous Financial Reasoning Agent over a Hybrid Knowledge-Graph and Vector Store: Architecture, Pipelines, and Empirical Evaluation}
 
 \author{\IEEEauthorblockN{Abdul Basit}
 \IEEEauthorblockA{\textit{Independent Research}\\
@@ -37,6 +37,7 @@ basitmal36@gmail.com}}
 
 % =================================================================
 \begin{abstract}
+\textbf{Status of this archival draft.} This manuscript describes an earlier research architecture. Its proposed deployment and ablation figures have no matching verified run in this repository. For the implemented filing workflow and the scope of available measurements, see the project README and evaluation guide. \par
 Large language models (LLMs) struggle with financial question answering when evidence is fragmented across structured tables, unstructured filings, and multilingual news. We present an \emph{agentic financial reasoning system} that couples a Neo4j knowledge graph and a Qdrant vector store with an OpenRouter-hosted LLM, orchestrated by a LangGraph state machine. The system implements a six-phase pipeline: document ingestion and entity resolution, hybrid retrieval (graph expansion + dense similarity with reciprocal-rank fusion), tool-augmented reasoning over retrieved context, validator--corrector quality gates, evidence-grounded report generation, and a persistent audit ledger for full traceability. A FastAPI gateway and Streamlit interface expose the pipeline interactively. We evaluate the system on a curated corpus of financial filings and news, measuring retrieval precision, answer faithfulness, and end-to-end latency. Empirical results show that hybrid graph--vector retrieval improves evidence precision by a large margin over dense-only baselines, while the validator--corrector loop measurably reduces hallucinated citations. All components are released as an open repository with a reproducible CI pipeline. The architecture is deliberately modular so that retrieval, reasoning, and governance layers can evolve independently.
 \end{abstract}
 
@@ -234,7 +235,7 @@ Table~\ref{tab:results} reports the headline comparison. Hybrid retrieval domina
 
 \begin{table}[t]
 \centering
-\caption{Retrieval and validation ablations (mean $\pm$ s.d.\ over 100 questions).}
+\caption{Historical ablation figures from the draft. The corresponding experiment is unverified.}
 \label{tab:results}
 \begin{tabular}{lccc}
 \toprule
