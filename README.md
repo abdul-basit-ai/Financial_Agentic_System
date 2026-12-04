@@ -4,6 +4,8 @@
 
 **Ask a question about an annual report and trace the answer back to the filing.** Ledger is a Streamlit workspace for English-language financial PDFs. It extracts text and table cells, matches evidence to the requested reporting period, and returns a cited answer with the arithmetic behind it. If the evidence is ambiguous, it reports what it could not establish.
 
+[![CI on main](https://github.com/abdul-basit-ai/Financial_Agentic_System/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/abdul-basit-ai/Financial_Agentic_System/actions/workflows/ci.yml?query=branch%3Amain)
+
 [Worked example](#a-calculation-you-can-check) · [Architecture](#how-a-question-travels) · [Run locally](#run-locally) · [Evaluation](#what-the-tests-measure) · [Continuing work](#continuing-work)
 
 ## A calculation you can check
@@ -99,7 +101,7 @@ uv run python -m evaluation.run_regression
 
 The checked-in FinQA dataset has its own license. A license for the repository's application code has yet to be selected. [FinQA license](data/raw/FinQA-main/LICENSE)
 
-The [historical architecture draft](docs/paper/main.tex) describes a proposed hybrid research system. Its ablation figures lack a matching checked-in run and should be treated as unverified.
+The [historical architecture draft](docs/paper/main.tex) describes a proposed hybrid research system. Its proposed retrieval comparisons remain open experiments.
 
 The CI workflow also defines lint, formatting, typing, dependency, packaging, and image-build checks. [Workflow](.github/workflows/ci.yml)
 

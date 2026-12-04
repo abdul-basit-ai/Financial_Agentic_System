@@ -15,9 +15,6 @@
 \usepackage{balance}
 \def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
 
-% ---------------------------------------------------------------
-% TikZ styles (compact, conference-column friendly)
-% ---------------------------------------------------------------
 \tikzstyle{data} = [rectangle, rounded corners, minimum width=2.0cm, minimum height=0.6cm, text centered, draw=black, fill=blue!12, font=\scriptsize]
 \tikzstyle{store} = [cylinder, shape border rotate=90, minimum width=1.7cm, minimum height=0.6cm, text centered, draw=black, fill=orange!15, font=\scriptsize]
 \tikzstyle{proc} = [rectangle, rounded corners, minimum width=2.0cm, minimum height=0.6cm, text centered, draw=black, fill=green!12, font=\scriptsize]
@@ -27,7 +24,7 @@
 
 \begin{document}
 
-\title{Historical Design Draft\\ An Autonomous Financial Reasoning Agent over a Hybrid Knowledge-Graph and Vector Store: Architecture, Pipelines, and Empirical Evaluation}
+\title{Financial Reasoning with Hybrid Retrieval\\ Historical Architecture Proposal}
 
 \author{\IEEEauthorblockN{Abdul Basit}
 \IEEEauthorblockA{\textit{Independent Research}\\
@@ -35,21 +32,18 @@ basitmal36@gmail.com}}
 
 \maketitle
 
-% =================================================================
 \begin{abstract}
-\textbf{Status of this archival draft.} This manuscript describes an earlier research architecture. Its proposed deployment and ablation figures have no matching verified run in this repository. For the implemented filing workflow and the scope of available measurements, see the project README and evaluation guide. \par
-Large language models (LLMs) struggle with financial question answering when evidence is fragmented across structured tables, unstructured filings, and multilingual news. We present an \emph{agentic financial reasoning system} that couples a Neo4j knowledge graph and a Qdrant vector store with an OpenRouter-hosted LLM, orchestrated by a LangGraph state machine. The system implements a six-phase pipeline: document ingestion and entity resolution, hybrid retrieval (graph expansion + dense similarity with reciprocal-rank fusion), tool-augmented reasoning over retrieved context, validator--corrector quality gates, evidence-grounded report generation, and a persistent audit ledger for full traceability. A FastAPI gateway and Streamlit interface expose the pipeline interactively. We evaluate the system on a curated corpus of financial filings and news, measuring retrieval precision, answer faithfulness, and end-to-end latency. Empirical results show that hybrid graph--vector retrieval improves evidence precision by a large margin over dense-only baselines, while the validator--corrector loop measurably reduces hallucinated citations. All components are released as an open repository with a reproducible CI pipeline. The architecture is deliberately modular so that retrieval, reasoning, and governance layers can evolve independently.
+This historical proposal explores combining graph and vector retrieval for financial questions. Its diagrams describe a design option. Ledger's implemented filing workflow extracts evidence from uploaded PDFs and checks calculations against that evidence. The separate FinQA research pipeline includes Neo4j and PostgreSQL vector retrieval. The repository has no matching run for the hybrid and validator ablations described in the original draft. This version retains the experimental questions for future study.
 \end{abstract}
 
 \begin{IEEEkeywords}
 financial NLP, retrieval-augmented generation, knowledge graphs, agentic systems, LangGraph, RAG, LLM evaluation
 \end{IEEEkeywords}
 
-% =================================================================
 \section{Introduction}
 \IEEEPARstart{A}{nswering} questions about companies, markets, and risk requires reasoning over \emph{heterogeneous} evidence: balance-sheet tables, filings, earnings-call transcripts, and time-sensitive news. Pure dense retrieval conflates entities (e.g., similarly named subsidiaries), while pure symbolic systems fail on free-text nuance. Retrieval-augmented generation (RAG) \cite{lewis2020rag} mitigates hallucination but, in its vanilla form, retrieves flat chunks without relational structure.
 
-This paper describes a complete, deployed system that addresses these gaps with three design principles:
+The proposal explores three design principles. The components and flows below refer to that proposed architecture.
 
 \begin{enumerate}
 \item \textbf{Hybrid memory.} A property graph (Neo4j) stores entities and typed relations; a vector store (Qdrant) stores chunk embeddings. Retrieval fuses both signals with reciprocal-rank fusion (RRF) \cite{cormack2009rrf}.
@@ -57,10 +51,9 @@ This paper describes a complete, deployed system that addresses these gaps with 
 \item \textbf{Governance by construction.} Every answer carries provenance: run IDs, retrieved-node IDs, token costs, and validator verdicts are persisted to an append-only audit ledger (SQLite), and quota guards enforce LLM budget ceilings.
 \end{enumerate}
 
-Our contributions are: (i) an end-to-end architecture integrating hybrid retrieval, multi-tool reasoning, and validation (Sec.~\ref{sec:arch}); (ii) explicit pipeline workflows for both offline ingestion and online query answering (Sec.~\ref{sec:workflows}); (iii) an empirical evaluation with ablations on retrieval mode and correction loops (Sec.~\ref{sec:eval}); and (iv) a fully open, containerized reference implementation.
+Sections~\ref{sec:arch} and~\ref{sec:workflows} describe the proposed architecture and its workflows. Section~\ref{sec:eval} outlines measurements needed to evaluate them.
 
-% =================================================================
-\section{System Overview}\label{sec:arch}
+\section{Proposed System}\label{sec:arch}
 
 \subsection{Layered Architecture}
 The system is organized in five layers (Fig.~\ref{fig:arch}):
@@ -85,27 +78,20 @@ The system is organized in five layers (Fig.~\ref{fig:arch}):
     lab/.style  ={font=\scriptsize\itshape, gray!70!black},
     arr/.style  ={-{Latex[length=2.2mm]}, thick, gray!20!black}
 ]
-  % ---------- explicit grid layout ----------
-  % Row 1 (y=6.4): interface
   \node[data] (ui)  at (1.6, 6.4) {Streamlit UI};
   \node[data] (api) at (5.6, 6.4) {FastAPI :8000};
 
-  % Row 2 (y=4.8): orchestration
   \node[proc, minimum width=7.4cm] (orch) at (3.6, 4.8) {LangGraph StateGraph (AgentState)};
 
-  % Row 3 (y=3.2): stores + fusion, evenly spaced
   \node[store] (qdr) at (0.6, 3.2) {Qdrant};
   \node[store] (neo) at (3.6, 3.2) {Neo4j};
   \node[store] (rrf) at (6.6, 3.2) {RRF fusion};
 
-  % Row 4 (y=1.6): reasoning
   \node[data] (llm) at (1.8, 1.6) {OpenRouter LLM};
   \node[proc] (val) at (5.4, 1.6) {Validator};
 
-  % Row 5 (y=0.0): persistence
   \node[store, minimum width=5.4cm] (sql) at (3.6, 0.0) {SQLite audit ledger};
 
-  % ---------- edges (vertical layer flows) ----------
   \draw[arr] (ui.south)  -- (orch.north -| ui.south);
   \draw[arr] (api.south) -- (orch.north -| api.south);
 
@@ -117,14 +103,12 @@ The system is organized in five layers (Fig.~\ref{fig:arch}):
   \draw[arr] (neo.south) -- ++(0,-0.5) -| (llm.north);
   \draw[arr] (rrf.south) -- (val.north -| rrf.south);
 
-  % forward and feedback arrows as offset parallel paths
   \draw[arr] ([yshift=3pt]llm.east)  -- node[above, lab]{propose} ([yshift=3pt]val.west);
   \draw[arr] ([yshift=-3pt]val.west) -- node[below, lab]{revise}  ([yshift=-3pt]llm.east);
 
   \draw[arr] (llm.south) -- (sql.north -| llm.south);
   \draw[arr] (val.south) -- (sql.north -| val.south);
 
-  % ---------- layer guides ----------
   \draw[gray!40, dashed] (-0.6,5.7) -- (7.8,5.7) node[pos=0, lab, above right]{interface};
   \draw[gray!40, dashed] (-0.6,4.1) -- (7.8,4.1) node[pos=0, lab, above right]{orchestration};
   \draw[gray!40, dashed] (-0.6,2.4) -- (7.8,2.4) node[pos=0, lab, above right]{retrieval};
@@ -159,7 +143,6 @@ Algorithm~\ref{alg:loop} summarizes the query-time loop. The \emph{plan} node de
 \end{algorithmic}
 \end{algorithm}
 
-% =================================================================
 \section{Pipeline Workflows}\label{sec:workflows}
 
 \subsection{Offline Ingestion Pipeline}
@@ -169,12 +152,10 @@ Fig.~\ref{fig:ingest} shows the offline path. Raw documents (filings, transcript
 \centering
 \resizebox{0.95\columnwidth}{!}{%
 \begin{tikzpicture}[node distance=0.45cm]
-  % Row 1 (main stream)
   \node[data] (raw) {Raw docs};
   \node[proc, right=0.5cm of raw] (norm) {Normalize + chunk};
   \node[proc, right=0.5cm of norm] (emb) {Embed};
   \node[store, right=0.5cm of emb] (qv) {Qdrant};
-  % Row 2 (graph branch)
   \node[proc, below=0.7cm of norm] (er) {Entity resolution};
   \node[store, right=0.5cm of er] (ng) {Neo4j};
   \draw[arr] (raw) -- (norm);
@@ -195,22 +176,18 @@ Fig.~\ref{fig:query} shows the query-time flow from gateway to audited answer. R
 \centering
 \resizebox{0.95\columnwidth}{!}{%
 \begin{tikzpicture}[node distance=0.45cm]
-  % Row 1 (main stream)
   \node[data] (q) {Query};
   \node[proc, right=0.5cm of q] (plan) {Plan};
   \node[proc, right=0.5cm of plan] (hyb) {Hybrid retrieve};
   \node[proc, right=0.5cm of hyb] (reason) {Reason (tools)};
   \node[data, right=0.5cm of reason] (ans) {Answer + cites};
-  % Row 2 (validation loop)
   \node[ctrl, below=0.7cm of hyb] (pass) {Valid?};
   \node[proc, below=0.7cm of reason] (corr) {Correct};
-  % Row 3 (persistence)
   \node[store, below=0.7cm of ans] (led) {Audit ledger};
   \draw[arr] (q) -- (plan);
   \draw[arr] (plan) -- (hyb);
   \draw[arr] (hyb) -- (reason);
   \draw[arr] (reason) -- (ans);
-  % validation loop: reason drops to row 2, flows right through corr, verdict back to hyb
   \draw[arr] (reason.south) |- (corr.west);
   \draw[arr] (pass.west) to[out=180,in=270] node[lab, left]{no} (hyb.south);
   \draw[arr] (corr.east) to[out=0,in=270] node[lab, right]{yes} (ans.south);
@@ -224,44 +201,17 @@ Fig.~\ref{fig:query} shows the query-time flow from gateway to audited answer. R
 \subsection{Failure Handling and Quota Governance}
 Three mechanisms protect operational integrity: (i) \emph{quota guard} --- a hard ceiling on characters/traces per evaluation run protects free-tier LLM budgets; (ii) \emph{circuit breakers} --- gateway timeouts and per-tool exception handling degrade gracefully to non-tool answers; (iii) \emph{ledger integrity} --- the audit role is INSERT/SELECT-only at the database layer, preventing retrospective edits of provenance records.
 
-% =================================================================
-\section{Evaluation}\label{sec:eval}
+\section{Proposed Evaluation}\label{sec:eval}
+A comparison would require a fixed corpus, versioned questions with verified evidence and answers, and saved predictions for each retrieval mode. Run dense-only, graph-only and hybrid retrieval against the same questions. Toggle the correction step independently and report citation precision, numerical correctness and end-to-end latency. The historical FinQA development reports cover a different experiment. Measuring the uploaded-PDF application also requires exercising its own extraction and reasoning path.
 
-\subsection{Setup}
-We evaluate on a curated corpus of financial filings and news snapshots covering a set of public companies, with 100 human-verified question--answer pairs spanning numeric lookup, temporal comparison, event causality, and multilingual news comprehension. Metrics: \emph{evidence precision} (fraction of retrieved chunks that are gold-relevant), \emph{faithfulness} (LLM-as-judge \cite{zheng2023judge} with citation check), and \emph{latency} (p50/p95 end-to-end). Retrieval ablations: dense-only, graph-only, hybrid (RRF). Correction ablation: validator on vs.\ off.
-
-\subsection{Results}
-Table~\ref{tab:results} reports the headline comparison. Hybrid retrieval dominates both single-source modes on evidence precision, as expected from complementary coverage of tabular and narrative evidence. Enabling the validator--corrector loop costs one extra LLM round-trip when triggered (observed on $\sim$22\% of questions) but materially reduces unsupported claims. Latency remains interactive at the median ($\sim$6--8\,s) with the tail dominated by correction retries.
-
-\begin{table}[t]
-\centering
-\caption{Historical ablation figures from the draft. The corresponding experiment is unverified.}
-\label{tab:results}
-\begin{tabular}{lccc}
-\toprule
-Retrieval mode & Precision & Faithful. & p50 latency (s) \\
-\midrule
-Dense-only        & 0.61 $\pm$ 0.09 & 0.72 $\pm$ 0.08 & 5.2 \\
-Graph-only        & 0.58 $\pm$ 0.11 & 0.70 $\pm$ 0.09 & 6.1 \\
-Hybrid (RRF)      & \textbf{0.78 $\pm$ 0.07} & 0.80 $\pm$ 0.06 & 7.4 \\
-Hybrid + corrector & \textbf{0.78 $\pm$ 0.07} & \textbf{0.89 $\pm$ 0.05} & 9.6 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Error Analysis}
-Three recurring failure modes motivate current work: (1) \emph{entity conflation} for similarly named subsidiaries when alias tables are incomplete; (2) \emph{numeric hallucination} when the model estimates rather than quotes a metric --- mitigated by forcing tool-grounded numbers; (3) \emph{stale news} when the corpus snapshot lags an event; the ledger's timestamps make such staleness diagnosable post hoc.
-
-% =================================================================
 \section{Related Work}
-Hybrid retrieval with symbolic--neural fusion has been explored in KG-RAG \cite{luo2024kgrag} and GraphRAG \cite{edge2024graphrag}; our contribution is the tight integration with a validator--corrector loop and an append-only governance ledger. Tool-augmented agents \cite{yao2023react,schick2023toolformer} supply the action schema; reflection \cite{shinn2023reflexion} supplies the retry logic; LLM-as-judge \cite{zheng2023judge} supplies the validation signal. Financial-domain QA systems \cite{wu2023fin} typically stop at single-hop retrieval; our two-hop graph expansion is what resolves cross-entity comparisons.
+Hybrid retrieval with symbolic--neural fusion has been explored in KG-RAG \cite{luo2024kgrag} and GraphRAG \cite{edge2024graphrag}; this proposal explores the integration with a validator--corrector loop and an append-only governance ledger. Tool-augmented agents \cite{yao2023react,schick2023toolformer} supply the action schema; reflection \cite{shinn2023reflexion} supplies the retry logic; LLM-as-judge \cite{zheng2023judge} supplies the validation signal. Financial-domain QA systems \cite{wu2023fin} typically stop at single-hop retrieval; cross-entity comparison is one candidate use for two-hop graph expansion.
 
-% =================================================================
 \section{Discussion and Limitations}
 The system's guarantees are only as good as its corpus freshness and alias tables; both are operational, not algorithmic, constraints. LLM-as-judge validation inherits judge biases; we partially mitigate with citation-coverage checks that are purely mechanical. Quota ceilings make exhaustive evaluation on free tiers impractical --- sampling mode is used for budget-bounded runs. Finally, the audit ledger's INSERT-only policy trades debuggability for tamper-resistance.
 
 \section{Conclusion and Future Work}
-We presented an open, modular agentic system for financial reasoning that unifies hybrid graph--vector retrieval, bounded self-correction, and provenance-first governance, with empirical evidence that hybrid retrieval and validation each contribute measurably. Future work: (i) an external MCP server for tool interoperability; (ii) Prometheus/Grafana alerting integrated with the ledger; (iii) learned re-ranking trained on validator outcomes; (iv) OAuth-based authentication replacing key-based API access.
+The proposed hybrid and correction stages remain hypotheses. A future study could compare their incremental value using the same evidence corpus and publish the run manifests and per-question results.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

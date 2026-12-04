@@ -37,7 +37,7 @@ Fix the audited defects, implement the agreed Supabase plus Python financial doc
 
 ## Unfinished work
 
-- [ ] Verify the integrated portfolio refresh and GitHub Actions on main.
+- [x] Verify the integrated portfolio files, relative links and both repaired GitHub Actions jobs.
 
 - [x] Move report management and saved research to the sidebar; give questions/answers the main workspace.
 - [x] Increase typography/control sizes and verify the new layout visually plus relevant UI regression checks.
@@ -72,6 +72,8 @@ Fix the audited defects, implement the agreed Supabase plus Python financial doc
 - Start with deterministic arithmetic, canonical evidence references and strict abstention; retain Neo4j/memory/additional agent stages only if ablations demonstrate benefit.
 
 ## State
+
+- Main run [47381530014](https://github.com/abdul-basit-ai/Financial_Agentic_System/actions/runs/47381530014) passed both quality and container on `a543502`. Earlier runs exposed a second issue in the unused container-job host cache. The build remains enabled. Verified the banner render, removed five obsolete Markdown files, and checked the synthetic example against its test. The historical design paper now describes the unverified comparison as proposed work.
 
 - Reviewed the uploaded-document and FinQA routes. Prepared the portfolio documentation and verified the corrected CI YAML and wheel check locally.
 
