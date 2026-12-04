@@ -54,7 +54,22 @@ jobs:
         run: uv build
 
       - name: Verify packaged runtime assets
-        run: uv run python -c "from pathlib import Path; import zipfile; wheel = next(Path('dist').glob('*.whl')); archive = zipfile.ZipFile(wheel); required = {'agent/prompts/planner_v1.txt', 'agent/tools/schemas/safe_math_schema.json', 'ui/styles.css'}; missing = required - set(archive.namelist()); assert not missing, f'Missing wheel assets: {sorted(missing)}'"
+        run: |
+          uv run python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          required = {
+              "agent/prompts/planner_v1.txt",
+              "agent/tools/schemas/safe_math_schema.json",
+              "ui/styles.css",
+          }
+          wheel, = Path("dist").glob("*.whl")
+          with ZipFile(wheel) as archive:
+              missing = required.difference(archive.namelist())
+          if missing:
+              raise SystemExit(f"Missing wheel assets: {sorted(missing)}")
+          PY
 
   container:
     runs-on: ubuntu-latest
