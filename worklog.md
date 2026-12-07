@@ -2,9 +2,13 @@
 
 ## Goal
 
+Extend the filing assistant README with a visual explanation of cited calculations and the archived FinQA experiment.
+
 Fix the audited defects, implement the agreed Supabase plus Python financial document assistant, improve its UI, and validate the combined result.
 
 ## Current instructions
+
+- Refresh the README and source-backed figures on main. Preserve historical evaluation scope and current deployment limits.
 
 - Refresh the finance landing page, prune obsolete Markdown, and fix and verify CI directly on main. Describe future work separately from tested functionality.
 
@@ -26,6 +30,8 @@ Fix the audited defects, implement the agreed Supabase plus Python financial doc
 
 ## Owners
 
+- Financial README peer owns this documentation refresh and its worklog entries. Portfolio root assembles the cross-repository result.
+
 - Portfolio refresh: README peer owns the landing page, cleanup peer owns Markdown pruning and evaluation guidance, CI peer owns the workflow, and root integrates and verifies.
 
 - All implementation peers have completed and handed their files back. Root now owns the integrated tree and final validation.
@@ -38,6 +44,8 @@ Fix the audited defects, implement the agreed Supabase plus Python financial doc
 - UI peer completed its initial UI tests and additionally owns pyproject/config/env/Docker/Compose/CI/K8s/legacy infra/README packaging work. Root generates lockfiles after handback and does not overlap those files.
 
 ## Unfinished work
+
+- [x] Verify the new figures against the reasoning fixture and archived run, and check README links before publication.
 
 - [x] Verify the integrated portfolio files, relative links and both repaired GitHub Actions jobs.
 
@@ -67,6 +75,8 @@ Fix the audited defects, implement the agreed Supabase plus Python financial doc
 
 ## Decisions
 
+- Show percentage change in both directions from the same two source cells. Show failure counts from the dated 100-question FinQA run separately so visitors can distinguish a fixture assertion from a historical benchmark.
+
 - Keep useful data provenance, benchmark history and maintainer records. Remove obsolete plans and placeholder documentation. Use a labeled synthetic calculation as the landing-page example because its operands and answer are covered by a checked-in test.
 
 - Prior audit and choices are retained. Functional implementation is now authorized; preserve unrelated dirty user files.
@@ -78,6 +88,8 @@ Fix the audited defects, implement the agreed Supabase plus Python financial doc
 - Center the title and any opening subtitle, badges, or quick links. Preserve the wording and use the existing alignment for the remaining content.
 
 ## State
+
+- Added three accessible SVGs for the filing evidence path, synthetic revenue example and archived FinQA outcomes. Checked README link paths and section references, SVG structure, the 100-square count, both percentage calculations and the report’s 51/39/9/1 breakdown. Application code and evaluation results were not changed.
 
 - Main run [47381530014](https://github.com/abdul-basit-ai/Financial_Agentic_System/actions/runs/47381530014) passed both quality and container on `a543502`. Earlier runs exposed a second issue in the unused container-job host cache. The build remains enabled. Verified the banner render, removed five obsolete Markdown files, and checked the synthetic example against its test. The historical design paper now describes the unverified comparison as proposed work.
 

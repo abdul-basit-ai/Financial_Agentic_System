@@ -2,137 +2,107 @@
 
 # Ledger · Financial Agentic System
 
-![Ledger filing research workspace](docs/assets/ledger-overview.svg)
-
-</div>
-
-> **Problem.** How do you answer a question about a financial filing and verify that the number came from the right page, reporting period, and unit?
->
-> **Answer.** Ledger extracts text and table cells from selected English-language PDFs. It returns an answer with source citations and the calculation when the evidence supports one. If the values or units are ambiguous, it explains what it could not establish.
-
-<div align="center">
+**Ask a question about an annual report and trace the answer to the cells on the page.**
 
 [![CI on main](https://github.com/abdul-basit-ai/Financial_Agentic_System/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/abdul-basit-ai/Financial_Agentic_System/actions/workflows/ci.yml?query=branch%3Amain)
+[![Python 3.11–3.12](https://img.shields.io/badge/Python-3.11%E2%80%933.12-257DE0)](pyproject.toml)
+[![Workspace built with Streamlit](https://img.shields.io/badge/Workspace-Streamlit-007D6E)](ui/app.py)
+
+[How it works](#how-ledger-reads-a-filing) · [Worked example](#a-calculation-you-can-check) · [FinQA results](#what-the-finqa-run-found) · [Run locally](#run-locally)
 
 </div>
 
-<div align="center">
+## Why the source cell matters
 
-[Worked example](#a-calculation-you-can-check) · [Architecture](#how-a-question-travels) · [Run locally](#run-locally) · [Evaluation](#what-the-tests-measure) · [Continuing work](#continuing-work)
+A filing can report revenue for several years on the same row, with the unit printed once above the table. Read the correct row and the wrong year, and the arithmetic can still look convincing. To check a percentage change, a reader needs both source cells, the reporting scale and the year used as the denominator.
 
-</div>
+Ledger lets you select English-language annual reports or SEC filings and ask a question across those PDFs. It keeps the page and table labels with each number. When it can establish the inputs, the answer includes the calculation and citations. An ambiguous match produces an explanation of the evidence gap. [Evidence fields](agent/documents/models.py) · [Answer checks](agent/documents/reasoning.py)
+
+## How Ledger reads a filing
+
+The Streamlit workspace sends the PDF to an authenticated API. A background worker extracts native text and tables, using English OCR for scans. A table cell carries its raw value, normalized amount and available row, column, period and currency. For scanned tables, the parser checks the table geometry and agreement between OCR passes before accepting the cells. [Worker](agent/worker.py) · [Parser tests](tests/test_document_parser.py)
+
+![A filing moves from the upload queue to page and cell extraction. A question about selected reports produces a cited answer or an explanation of insufficient evidence.](docs/assets/filing-evidence-path.svg)
+
+*Figure 1. Uploading prepares the evidence. Asking a question retrieves evidence from the selected reports and checks that the proposed operation or quotation fits the source.* [PDF parser](agent/documents/parser.py) · [Document reasoning](agent/documents/reasoning.py)
 
 ## A calculation you can check
 
-> **What was the percentage change in revenue from 2022 to 2023?**
+> What was the percentage change in revenue from 2022 to 2023?
 
-| Evidence from the test fixture | 2022 | 2023 |
-| :--- | ---: | ---: |
-| Revenue, USD millions · page 4 | 8 | 10 |
+In a synthetic statement on page 4, revenue rises from **USD 8 million** to **USD 10 million**. The increase of USD 2 million is **25% of the starting value**. Asking the question in reverse makes 2023 the starting year. The same two cells then give a 20% decrease.
 
-**Revenue increased 25%.** The calculation uses 2022 revenue as the denominator. `(10 − 8) ÷ 8 × 100 = 25%`. The checked-in test uses synthetic cells from page 4 and verifies that the reasoning code rejects operands supplied in reverse order. [Inspect the test](tests/test_document_reasoning.py#L121-L137)
+![Synthetic revenue is 8 million dollars in 2022 and 10 million in 2023. Forward change is 25 percent and reverse change is minus 20 percent.](docs/assets/revenue-change.svg)
 
-After installing the development dependencies below, you can rerun this example by itself.
+*Figure 2. The test checks both answers. It also asks the forward question with the operands reversed and expects an insufficient-evidence result.* [Fixture and assertions](tests/test_document_reasoning.py#L121-L137)
 
-```bash
-uv run pytest -q tests/test_document_reasoning.py::test_time_direction_and_distinct_denominator_for_change
-```
+## What the FinQA run found
 
-## How a question travels
+The repository also contains a LangGraph research agent evaluated on FinQA questions about filing excerpts. On **20 October 2026**, an earlier configuration recorded **51% execution accuracy** and **32% program accuracy** on the first 100 normalized development records. Planning accounted for 39 of the 49 errors. Accuracy on real uploaded filings remains unmeasured. [Archived run report](eval_results/live_benchmark_report_2026-10-20.md) · [Evaluation guide](evaluation/README.md)
 
-```mermaid
-flowchart TD
-    U["Streamlit workspace"] --> A["Authenticated FastAPI"]
-    A --> W["Durable worker"]
-    W -->|PDF upload| P["Extract text and tables, use English OCR for scans"]
-    P --> E["Evidence with document, page and table references"]
-    W -->|Question about selected reports| D["Document reasoning"]
-    E --> D
-    D --> R["Cited answer and calculation, or insufficient evidence"]
-    W -->|Query without selected reports| G["LangGraph research agent"]
-    G --> H["Graph result or checkpoint for review"]
-    classDef intake fill:#17334a,color:#ffffff,stroke:#17334a
-    classDef filing fill:#dff5e9,color:#10382a,stroke:#388269
-    classDef research fill:#edf0fb,color:#22294c,stroke:#6675aa
-    class U,A,W intake
-    class P,E,D,R filing
-    class G,H research
-```
+![A 100-square chart shows the archived run's 51 correct answers, 39 planning errors, 9 retrieval misses and 1 synthesis hallucination.](docs/assets/finqa-error-profile.svg)
 
-| Path | How it works | Where to look |
-| --- | --- | --- |
-| Filing workspace | Select processed reports in the UI. The worker ranks their evidence by term overlap and period, then checks the proposed calculation or quotation against the source. Citations can include a page, row, column, and quoted text. | [Workspace](ui/app.py) · [Worker routing](agent/worker.py) · [PDF parsing](agent/documents/parser.py) · [Answer checks](agent/documents/reasoning.py) |
-| FinQA experiments | The benchmark runner invokes the research graph on financial questions. This path has planning, graph and vector retrieval tools, and evidence-linked arithmetic. The graph also supports a review checkpoint when an analysis requests one. | [Graph](agent/graph.py) · [Retrieval tools](agent/tools/) · [Evaluation runner](evaluation/runner.py) |
+*Figure 3. Each square represents one question. The archived report assigns each outcome to a single category using that run’s scoring rules.* [Failure attribution](eval_results/live_benchmark_report_2026-10-20.md#failure-attribution)
+
+To benchmark today’s research graph, pin the model configuration and retrieval index snapshot. The runner supports a **known-record** experiment that supplies the FinQA record ID and an **open-corpus** experiment that requires finding the source. It records the scope, model names and data hashes in a run manifest. [Benchmark procedure](evaluation/README.md#run-a-benchmark) · [Research graph](agent/graph.py)
 
 ## Run locally
 
-**With Docker Compose.** Copy the example environment and set `FINAGENT_API_TOKEN` to a unique local token. For a first run with offline reasoning, set `FINAGENT_DISABLE_LLM=1` in `.env`. The local stack uses SQLite and filesystem storage. The image includes Tesseract English OCR. [Environment settings](.env.example)
+With Docker Compose installed, copy the example configuration from the repository root.
 
 ```bash
 cp .env.example .env
 ```
 
-After editing `.env`, start the services.
+Set `FINAGENT_API_TOKEN` to a unique local token and `FINAGENT_DISABLE_LLM=1` for offline reasoning. Start the API, worker and workspace together.
 
 ```bash
 docker compose up --build
 ```
 
-Open the workspace, enter the token, and upload an English-language filing. Once it is ready, select it in the sidebar and ask about a named metric and reporting period. The default upload limits are 20 MiB and 1,000 pages per PDF. [Open local workspace](http://127.0.0.1:8501)
+Open the workspace, enter your token, upload a PDF and wait for its status to become ready. Select that report in the sidebar and ask about a named metric and reporting period. The default local stack uses SQLite, filesystem storage and English OCR. [Open local workspace](http://127.0.0.1:8501) · [Compose services](docker-compose.yml) · [Environment settings](.env.example)
 
-<details>
-<summary><strong>Run from source with Python 3.11</strong></summary>
+### Reproduce the worked example
 
-Install `uv` and Tesseract with English language data. With the same `.env` prepared, start the API and embedded worker from the repository root.
+With `uv` and Python 3.11 installed, run the focused reasoning test from the repository root. It constructs the two evidence cells directly and checks the direction of the calculation.
 
 ```bash
 uv sync --locked --extra dev
-uv run --env-file .env uvicorn agent.server.app:app --host 127.0.0.1 --port 8000
+uv run pytest -q tests/test_document_reasoning.py::test_time_direction_and_distinct_denominator_for_change
 ```
 
-Start the UI in a second terminal and enter the local token in its sidebar.
+Run `uv run pytest -q` for the full suite. The offline graph regression uses deterministic providers and fixture evidence. Run it with `uv run python -m evaluation.run_regression`. [Regression harness](evaluation/run_regression.py) · [CI workflow](.github/workflows/ci.yml)
+
+<details>
+<summary><strong>Run the workspace from source</strong></summary>
+
+Install Tesseract with English language data, prepare the same `.env` and install the locked dependencies above. Start the API with its embedded worker, then start Streamlit in a second terminal.
+
+```bash
+uv run --env-file .env uvicorn agent.server.app:app --host 127.0.0.1 --port 8000
+```
 
 ```bash
 uv run streamlit run ui/app.py --server.port 8501
 ```
 
-To start a separate worker, set `FINAGENT_EMBEDDED_WORKER=0` in `.env`, restart the API, and run `uv run --env-file .env python -m agent.worker`. [API routes](api/README.md) · [Workspace controls](ui/README.md)
+For a separate worker, set `FINAGENT_EMBEDDED_WORKER=0`, restart the API and run `uv run --env-file .env python -m agent.worker`. [API routes](api/README.md) · [Workspace controls](ui/README.md)
 
 </details>
 
 <details>
-<summary><strong>Model settings and deployment examples</strong></summary>
+<summary><strong>Model and deployment options</strong></summary>
 
-- **Models.** Local deterministic reasoning can run without a provider key. Set `FINAGENT_DISABLE_LLM=1` to force offline behavior. A configured provider may receive filing excerpts. `OPENAI_MODEL` sets the fallback, and task overrides include `DOCUMENT_REASONING_MODEL` and `PLANNER_MODEL`. Remote tracing is opt-in. [Environment settings](.env.example)
-- **Supabase.** Enable a sign-in method and apply the application schema manually. Configure `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` and `DATABASE_URL` for the backend. The example uses Supabase Auth, a private `financial-reports` bucket, and Postgres checkpoints. Keep database and provider credentials on the API and worker. [SQL schema](supabase/schema.sql) · [Supabase Compose example](docker-compose.prod.yml)
-- **Kubernetes.** The reference manifests require an image, domain, TLS issuer, and External Secrets configuration for your cluster. Production rollout, backup and recovery, and load validation remain open. The AWS Terraform prototype is archived. [Manifests](k8s/) · [Infrastructure status](infra/README.md)
+- A configured model provider may receive filing excerpts. `OPENAI_MODEL` sets the fallback, while `DOCUMENT_REASONING_MODEL` and `PLANNER_MODEL` can override individual tasks. Remote tracing is opt-in. [Configuration](.env.example)
+- The Supabase example uses Auth, a private `financial-reports` bucket and Postgres. Keep the database and provider credentials with the backend. A staging deployment and recovery exercise are still pending. [Schema](supabase/schema.sql) · [Deployment configuration](docker-compose.prod.yml)
+- Kubernetes manifests require a cluster image, domain, TLS issuer and External Secrets setup. The earlier AWS Terraform prototype is archived. [Manifests](k8s/) · [Infrastructure status](infra/README.md)
 
 </details>
 
-## What the tests measure
+## Open evaluation questions
 
-| Evidence | What it tells you |
-| --- | --- |
-| [Filing reasoning tests](tests/test_document_reasoning.py) and [parser tests](tests/test_document_parser.py) | Check reporting periods, units, and source references. For scanned-table arithmetic, the tests require verified table geometry. |
-| [Worker persistence tests](tests/test_worker_persistence.py) | Exercise job claims, expired leases, recovery after restart, and stale-worker handling. |
-| [Offline graph regression](evaluation/run_regression.py) | Runs the candidate graph with deterministic providers and fixture evidence. FinQA accuracy requires a separately versioned corpus run. |
-| [FinQA evaluation guide](evaluation/README.md) | Explains how to interpret the research benchmarks. Historical scores used earlier configurations and scoring rules. Accuracy across real uploaded filings remains unmeasured. |
+- **Can readers verify real filing answers?** A labeled set of filing questions with verified pages and cells would support measuring numerical correctness, citation accuracy and appropriate abstention.
+- **How much does providing the record ID help?** Running the known-record and open-corpus experiments on identical questions and an immutable index would quantify the effect.
+- **Can the hosted service recover interrupted work?** Staging tests against Supabase can extend the existing local coverage for job leases, worker restarts and stale workers. [Worker persistence tests](tests/test_worker_persistence.py)
 
-Run the automated checks from a development installation.
-
-```bash
-uv run pytest -q
-uv run python -m evaluation.run_regression
-```
-
-The checked-in FinQA dataset has its own license. A license for the repository's application code has yet to be selected. [FinQA license](data/raw/FinQA-main/LICENSE)
-
-The [historical architecture draft](docs/paper/main.tex) describes a proposed hybrid research system. Its proposed retrieval comparisons remain open experiments.
-
-The CI workflow also defines lint, formatting, typing, dependency, packaging, and image-build checks. [Workflow](.github/workflows/ci.yml)
-
-## Continuing work
-
-- **Measure filing-answer quality.** Build a set of real filing questions with verified pages, cells, and answers. Report citation accuracy, numerical accuracy, and how often the system correctly declines an ambiguous question.
-- **Publish a fresh FinQA baseline.** Record the candidate revision, retrieval corpus, model settings, and run manifest. Report known-record and open-corpus retrieval separately.
-- **Verify deployment and recovery.** Exercise the API and worker against a staging Supabase setup, including interrupted jobs, storage recovery, and concurrent uploads. Publish the conditions and results before making reliability claims.
+The checked-in FinQA dataset has its own license. A license for the repository’s application code has yet to be selected. [FinQA license](data/raw/FinQA-main/LICENSE)

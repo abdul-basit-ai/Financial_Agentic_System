@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="394" viewBox="0 0 900 394" role="img" aria-labelledby="title description">
+  <title id="title">How a filing becomes a cited answer</title>
+  <desc id="description">The API queues an upload. A worker extracts page text and table cells. For a question about selected reports the worker checks the source, then returns an answer or explains the evidence gap.</desc>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <rect x="0" y="0" width="900" height="394" rx="0" fill="#FFFFFF" stroke="none"/>
+    <text x="26" y="42" font-size="30" font-weight="700" fill="#172B4D" >How a filing becomes a cited answer</text>
+    <text x="26" y="72" font-size="18" font-weight="400" fill="#465B74" >The upload prepares the evidence that a later question can cite.</text>
+    <rect x="26" y="107" width="248" height="134" rx="10" fill="#F1F6FE" stroke="#CBDBED"/>
+    <rect x="326" y="107" width="248" height="134" rx="10" fill="#F2F9F6" stroke="#C6E2D9"/>
+    <rect x="626" y="107" width="248" height="134" rx="10" fill="#F7F5FC" stroke="#DCD6ED"/>
+    <path d="M278 174h40m-7 -6 7 6-7 6" stroke="#257DE0" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M578 174h40m-7 -6 7 6-7 6" stroke="#007D6E" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="43" y="137" font-size="14" font-weight="700" fill="#465B74" letter-spacing="1.5">UPLOAD</text>
+    <text x="43" y="171" font-size="22" font-weight="700" fill="#172B4D" >Receive the PDF</text>
+    <text x="43" y="201" font-size="17" font-weight="400" fill="#172B4D" >The API queues a job for</text>
+    <text x="43" y="222" font-size="17" font-weight="400" fill="#172B4D" >the ingestion worker.</text>
+    <text x="343" y="137" font-size="14" font-weight="700" fill="#465B74" letter-spacing="1.5">EXTRACTION</text>
+    <text x="343" y="171" font-size="22" font-weight="700" fill="#172B4D" >Index the evidence</text>
+    <text x="343" y="201" font-size="17" font-weight="400" fill="#172B4D" >Keep page text, table cells,</text>
+    <text x="343" y="222" font-size="17" font-weight="400" fill="#172B4D" >periods and units together.</text>
+    <text x="643" y="137" font-size="14" font-weight="700" fill="#465B74" letter-spacing="1.5">QUESTION</text>
+    <text x="643" y="171" font-size="22" font-weight="700" fill="#172B4D" >Check the source</text>
+    <text x="643" y="201" font-size="17" font-weight="400" fill="#172B4D" >Use the selected reports to</text>
+    <text x="643" y="222" font-size="17" font-weight="400" fill="#172B4D" >verify operands or a quote.</text>
+    <path d="M750 242v20H235v27m-6 -7 6 7 6 -7" stroke="#9DAFC3" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M750 262h-84v27m-6 -7 6 7 6 -7" stroke="#9DAFC3" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="26" y="295" width="418" height="75" rx="8" fill="#F3FAF8" stroke="#C6E2D9"/>
+    <rect x="456" y="295" width="418" height="75" rx="8" fill="#FFF7F1" stroke="#F1DBCA"/>
+    <text x="44" y="323" font-size="20" font-weight="700" fill="#007D6E" >Evidence supports the answer</text>
+    <text x="44" y="350" font-size="17" font-weight="400" fill="#172B4D" >Return citations and any calculation.</text>
+    <text x="474" y="323" font-size="20" font-weight="700" fill="#974415" >Evidence is insufficient</text>
+    <text x="474" y="350" font-size="17" font-weight="400" fill="#172B4D" >Explain the missing or ambiguous evidence.</text>
+  </g>
+</svg>

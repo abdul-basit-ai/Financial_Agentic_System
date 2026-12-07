@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="320" viewBox="0 0 900 320" role="img" aria-labelledby="title description">
+  <title id="title">The starting year sets the denominator</title>
+  <desc id="description">A synthetic statement reports revenue of USD 8 million in 2022 and 10 million in 2023. Forward change is 25 percent and reverse change is minus 20 percent.</desc>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <rect x="0" y="0" width="900" height="320" rx="0" fill="#FFFFFF" stroke="none"/>
+    <text x="26" y="43" font-size="30" font-weight="700" fill="#172B4D" >The starting year sets the denominator</text>
+    <text x="26" y="73" font-size="18" font-weight="400" fill="#465B74" >Synthetic annual report  ·  page 4  ·  revenue in USD millions</text>
+    <rect x="26" y="104" width="300" height="187" rx="10" fill="#F1F6FE" stroke="#CBDBED"/>
+    <text x="46" y="141" font-size="23" font-weight="700" fill="#172B4D" >Revenue</text>
+    <text x="46" y="179" font-size="18" font-weight="700" fill="#465B74" >2022</text>
+    <text x="290" y="179" font-size="22" font-weight="700" fill="#172B4D" text-anchor="end">8</text>
+    <path d="M46 198H305" stroke="#D7E2EE" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="46" y="232" font-size="18" font-weight="700" fill="#465B74" >2023</text>
+    <text x="290" y="232" font-size="22" font-weight="700" fill="#172B4D" text-anchor="end">10</text>
+    <rect x="346" y="104" width="528" height="85" rx="9" fill="#F2F9F6" stroke="#C6E2D9"/>
+    <text x="364" y="135" font-size="20" font-weight="700" fill="#172B4D" >2022 to 2023</text>
+    <text x="364" y="167" font-size="20" font-weight="400" fill="#465B74" >(10 − 8) ÷ 8 × 100</text>
+    <text x="849" y="159" font-size="36" font-weight="700" fill="#007D6E" text-anchor="end">+25%</text>
+    <rect x="346" y="206" width="528" height="85" rx="9" fill="#F7F5FC" stroke="#DCD6ED"/>
+    <text x="364" y="237" font-size="20" font-weight="700" fill="#172B4D" >2023 to 2022</text>
+    <text x="364" y="269" font-size="20" font-weight="400" fill="#465B74" >(8 − 10) ÷ 10 × 100</text>
+    <text x="849" y="261" font-size="36" font-weight="700" fill="#7661C8" text-anchor="end">−20%</text>
+  </g>
+</svg>
