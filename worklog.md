@@ -63,7 +63,7 @@ Fix the audited defects, implement the agreed Supabase plus Python financial doc
 - [x] Validate comment removal and scan remaining code/config comments.
 - [x] Consolidate prioritized findings with file references and validation limits.
 
-- [ ] Publish and verify the centered main README opening.
+- [x] Publish and verify the centered main README opening.
 
 ## Decisions
 
@@ -126,4 +126,4 @@ Fix the audited defects, implement the agreed Supabase plus Python financial doc
 - Relevant UI/SSE/end-to-end suite: 15 passed. Ruff, UI mypy, formatting, Python/CSS no-comment checks and diff whitespace checks pass. Existing tests adjusted for an empty initial question and sentence-case status captions. API 8011 and UI 8511 remain running for user testing; updated source is local and has not been pushed again.
 - User explicitly requested pushing the completed readability iteration. Preparing the five reviewed UI/test/worklog changes for main; prior browser and regression verification remains applicable. Secrets and temporary QA outputs remain ignored.
 
-The main README alignment update is prepared.
+The centered main README opening was published and verified on `main`. Only Markdown alignment was changed in the README.
