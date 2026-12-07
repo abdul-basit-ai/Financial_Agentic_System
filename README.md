@@ -1,14 +1,26 @@
+<div align="center">
+
 # Ledger · Financial Agentic System
 
 ![Ledger filing research workspace](docs/assets/ledger-overview.svg)
+
+</div>
 
 > **Problem.** How do you answer a question about a financial filing and verify that the number came from the right page, reporting period, and unit?
 >
 > **Answer.** Ledger extracts text and table cells from selected English-language PDFs. It returns an answer with source citations and the calculation when the evidence supports one. If the values or units are ambiguous, it explains what it could not establish.
 
+<div align="center">
+
 [![CI on main](https://github.com/abdul-basit-ai/Financial_Agentic_System/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/abdul-basit-ai/Financial_Agentic_System/actions/workflows/ci.yml?query=branch%3Amain)
 
+</div>
+
+<div align="center">
+
 [Worked example](#a-calculation-you-can-check) · [Architecture](#how-a-question-travels) · [Run locally](#run-locally) · [Evaluation](#what-the-tests-measure) · [Continuing work](#continuing-work)
+
+</div>
 
 ## A calculation you can check
 
