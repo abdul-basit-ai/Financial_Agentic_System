@@ -22,6 +22,8 @@ Fix the audited defects, implement the agreed Supabase plus Python financial doc
 - Do not read or expose secret values from `.env`; avoid live paid API calls and infrastructure mutations.
 - Keep exactly one root worklog. Findings must distinguish reproduced defects, static evidence, and unverified risks.
 
+- Match the centered AI-Bio-Hackathon header in the main README.
+
 ## Owners
 
 - Portfolio refresh: README peer owns the landing page, cleanup peer owns Markdown pruning and evaluation guidance, CI peer owns the workflow, and root integrates and verifies.
@@ -61,6 +63,8 @@ Fix the audited defects, implement the agreed Supabase plus Python financial doc
 - [x] Validate comment removal and scan remaining code/config comments.
 - [x] Consolidate prioritized findings with file references and validation limits.
 
+- [ ] Publish and verify the centered main README opening.
+
 ## Decisions
 
 - Keep useful data provenance, benchmark history and maintainer records. Remove obsolete plans and placeholder documentation. Use a labeled synthetic calculation as the landing-page example because its operands and answer are covered by a checked-in test.
@@ -70,6 +74,8 @@ Fix the audited defects, implement the agreed Supabase plus Python financial doc
 - Existing modified tool schemas, AGENTS.md, and paper artifacts are user state; preserve existing changes while applying explicitly authorized comment cleanup and formatting.
 - Target architecture: authenticated single-user document assistant using Supabase for identity/files/durable relational evidence and search, plus an independent Python ingestion/LangGraph worker. Worker host/provider remains an implementation selection; no deployment or Supabase mutation is authorized by this audit.
 - Start with deterministic arithmetic, canonical evidence references and strict abstention; retain Neo4j/memory/additional agent stages only if ablations demonstrate benefit.
+
+- Center the title and any opening subtitle, badges, or quick links. Preserve the wording and use the existing alignment for the remaining content.
 
 ## State
 
@@ -119,3 +125,5 @@ Fix the audited defects, implement the agreed Supabase plus Python financial doc
 - Verified actual desktop, 768px tablet and 390px phone layouts with isolated Chrome screenshots. Phone document width equals viewport width (390px), sidebar opens to 343px and collapses correctly; answer/citation cards stay readable. Sidebar upload, report selection, live local cited-answer calculation (33.3333333333 percent), saved answer recovery and Review navigation pass. Screenshots remain ignored in tmp/qa. No new provider or deployment calls.
 - Relevant UI/SSE/end-to-end suite: 15 passed. Ruff, UI mypy, formatting, Python/CSS no-comment checks and diff whitespace checks pass. Existing tests adjusted for an empty initial question and sentence-case status captions. API 8011 and UI 8511 remain running for user testing; updated source is local and has not been pushed again.
 - User explicitly requested pushing the completed readability iteration. Preparing the five reviewed UI/test/worklog changes for main; prior browser and regression verification remains applicable. Secrets and temporary QA outputs remain ignored.
+
+The main README alignment update is prepared.
