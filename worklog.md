@@ -139,3 +139,5 @@ Fix the audited defects, implement the agreed Supabase plus Python financial doc
 - User explicitly requested pushing the completed readability iteration. Preparing the five reviewed UI/test/worklog changes for main; prior browser and regression verification remains applicable. Secrets and temporary QA outputs remain ignored.
 
 The centered main README opening was published and verified on `main`. Only Markdown alignment was changed in the README.
+
+- Combined review rendered the published SVGs with Cairo and inspected readability, spacing and labels. The README opening, image paths, repository links and single root worklog were checked again after publication.
